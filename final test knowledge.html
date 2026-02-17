@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>DPTV 802 Random Application MCQ Trainer (4-choice)</title>
+  <style>
+    :root { --maxw: 980px; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; margin: 0; background:#f7f7f9; color:#111; }
+    header { background:#111; color:#fff; padding: 18px 14px; }
+    header .wrap, main .wrap, footer .wrap { max-width: var(--maxw); margin: 0 auto; }
+    header h1 { font-size: 18px; margin: 0 0 6px; font-weight: 650; }
+    header p { margin: 0; opacity: .85; font-size: 13px; line-height: 1.35; }
+    main { padding: 18px 14px; }
+    .card { max-width: var(--maxw); margin: 0 auto; background:#fff; border-radius: 14px; box-shadow: 0 6px 18px rgba(0,0,0,.07); padding: 18px; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .controls { display:flex; gap:10px; flex-wrap: wrap; align-items:center; }
+    label { font-size: 13px; color:#333; }
+    input[type="number"] { width: 120px; padding: 8px 10px; border:1px solid #ddd; border-radius: 10px; }
+    select { padding: 8px 10px; border:1px solid #ddd; border-radius: 10px; }
+    button { padding: 10px 12px; border: 0; border-radius: 12px; cursor: pointer; font-weight: 650; }
+    button.primary { background:#111; color:#fff; }
+    button.secondary { background:#ececf2; color:#111; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .meta { display:flex; gap:12px; flex-wrap: wrap; font-size: 13px; color:#333; margin-top: 10px; }
+    .meta span { background:#f2f2f7; padding: 6px 10px; border-radius: 999px; }
+    .qstem { margin: 14px 0 10px; font-size: 16px; line-height: 1.35; }
+    .choices { display: grid; gap: 10px; margin: 10px 0 10px; }
+    .choiceBtn { text-align:left; width: 100%; background:#f6f6fa; border: 1px solid #e6e6ef; padding: 12px 12px; border-radius: 12px; }
+    .choiceBtn:hover { background:#efeff7; }
+    .choiceBtn.correct { border-color: #1a7f37; background: #e9f7ee; }
+    .choiceBtn.wrong { border-color: #b42318; background: #fdecec; }
+    .feedback { margin-top: 10px; padding: 12px; border-radius: 12px; background:#fafafb; border: 1px solid #eee; }
+    .feedback strong { display:block; margin-bottom: 6px; }
+    .small { font-size: 12px; color:#555; line-height: 1.35; }
+    .hr { height: 1px; background:#eee; margin: 14px 0; }
+    footer { padding: 12px 14px 26px; color:#666; font-size: 12px; }
+    .tag { font-size: 12px; padding: 3px 8px; border-radius: 999px; border:1px solid #e6e6ef; background:#fff; color:#333; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>DPTV 802 Random Application MCQ Trainer (4 choices)</h1>
+    <p>
+      Questions are scenario-based and intentionally <em>not identical</em> to items in the DPTV_802_final_2025 project file.
+      Stems use BEST/MOST wording. All answer options are written to be roughly similar length.
+    </p>
+  </div>
+</header>
+
+<main>
+  <div class="card">
+    <div class="row" style="justify-content:space-between;">
+      <div class="controls">
+        <div>
+          <label for="topic">Topic filter</label><br/>
+          <select id="topic">
+            <option value="ALL">All topics</option>
+          </select>
+        </div>
+        <div>
+          <label for="nq">Questions per session</label><br/>
+          <input id="nq" type="number" min="5" max="80" value="20"/>
+        </div>
+        <div>
+          <label for="order">Order</label><br/>
+          <select id="order">
+            <option value="RANDOM">Randomized</option>
+            <option value="SEQUENTIAL">Sequential (within filter)</option>
+          </select>
+        </div>
+      </div>
+      <div class="controls">
+        <button id="startBtn" class="primary">Start session</button>
+        <button id="resetBtn" class="secondary" disabled>Reset</button>
+      </div>
+    </div>
+
+    <div class="meta" id="meta" style="display:none;">
+      <span id="metaTopic">Topic: —</span>
+      <span id="metaIdx">Q: —</span>
+      <span id="metaScore">Score: —</span>
+      <span id="metaStreak">Streak: —</span>
+    </div>
+
+    <div class="hr"></div>
+
+    <div id="qArea" style="display:none;">
+      <div class="row" style="justify-content:space-between;">
+        <div><span class="tag" id="tagTopic">—</span></div>
+        <div class="small" id="tagSkill">Application-level clinical reasoning</div>
+      </div>
+
+      <div class="qstem" id="stem"></div>
+      <div class="choices" id="choices"></div>
+
+      <div class="feedback" id="feedback" style="display:none;">
+        <strong id="fbTitle"></strong>
+        <div id="rationale" class="small"></div>
+      </div>
+
+      <div class="hr"></div>
+
+      <div class="controls" style="justify-content:space-between;">
+        <button id="prevBtn" class="secondary" disabled>Back</button>
+        <div class="controls">
+          <button id="revealBtn" class="secondary">Reveal answer</button>
+          <button id="nextBtn" class="primary" disabled>Next</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="doneArea" style="display:none;">
+      <h2 style="margin:0 0 8px; font-size:18px;">Session complete</h2>
+      <p id="doneSummary" style="margin:0 0 10px; color:#333;"></p>
+      <div class="controls">
+        <button id="restartBtn" class="primary">Start another session</button>
+        <button id="reviewBtn" class="secondary">Review missed (same filter)</button>
+      </div>
+      <div class="hr"></div>
+      <div class="small">
+        Reminder: “BEST” questions aren’t trick questions—just questions that punish absolute statements.
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    Save as <code>.html</code> and open in a browser. You can expand the bank in the script below.
+  </div>
+</footer>
+
+<script>
+/**
+ * BANK FORMAT:
+ * { id, topic, stem, choices[4], correctIndex (0-3), rationale }
+ *
+ * NOTES:
+ * - Items are novel scenarios to avoid identical matches to the DPTV_802_final_2025 project file.
+ * - Each item has 1 correct, 1 close distractor, 2 clearly wrong distractors.
+ * - Choices are written to be roughly similar in length.
+ */
+
+const QUESTION_BANK = [
+  // -------- Bed Mobility --------
+  {
+    id: "BM-01",
+    topic: "Bed Mobility",
+    stem: "A post-op patient has slid down in bed with the head of bed elevated and reports sacral discomfort. If medically permitted, which action is MOST appropriate before you cue a scoot-up in supine?",
+    choices: [
+      "Lower the head of bed and use a lift–shift–lower pattern to reduce shear.",
+      "Raise the head of bed and perform a quick pull to shorten time on the skin.",
+      "Maintain the head of bed and add a pillow behind the knees to block movement.",
+      "Turn the patient prone and instruct a push-up to reposition the pelvis."
+    ],
+    correctIndex: 0,
+    rationale: "Flattening (if allowed) reduces downhill shear; lift–shift–lower emphasizes controlled repositioning rather than pulling."
+  },
+  {
+    id: "BM-02",
+    topic: "Bed Mobility",
+    stem: "You plan to assist bed mobility for a heavy patient with multiple lines. Which setup is MOST appropriate to reduce clinician injury while keeping access to the patient?",
+    choices: [
+      "Lock the bed and raise it near pelvis height before you begin repositioning tasks.",
+      "Leave bed height low and reach forward to reduce the patient’s perceived threat.",
+      "Unlock the bed to allow rolling motion that assists with repositioning tasks.",
+      "Lower the side rails and stand far away to avoid contact with lines and tubes."
+    ],
+    correctIndex: 0,
+    rationale: "Locking and raising the bed near pelvis height reduces trunk flexion demands and improves leverage while managing lines safely."
+  },
+  {
+    id: "BM-03",
+    topic: "Bed Mobility",
+    stem: "During rolling training, the patient is weak through the shoulder and you consider pulling the arm to speed the roll. What is the BEST reason to avoid that strategy?",
+    choices: [
+      "The shoulder is vulnerable to traction because it relies heavily on soft-tissue stability.",
+      "The shoulder will always dislocate when any traction is applied during rolling.",
+      "Arm pulling improves speed but decreases the patient’s oxygen saturation immediately.",
+      "Arm pulling is acceptable only if the patient signs consent for traction assistance."
+    ],
+    correctIndex: 0,
+    rationale: "The key issue is avoidable traction stress; dislocation is not inevitable, but pulling increases risk to soft tissues and neurovascular structures."
+  },
+
+  // -------- Transfers --------
+  {
+    id: "TR-01",
+    topic: "Transfers",
+    stem: "A patient can unweight the hips and follow commands but consistently loses balance when trying to fully stand. Which transfer choice is MOST appropriate today?",
+    choices: [
+      "Use a squat-pivot approach to keep the center of mass lower during the pivot phase.",
+      "Use a stand-pivot approach to maximize upright time during the pivot phase.",
+      "Use a dependent lift because partial standing balance always predicts a fall.",
+      "Use a sliding board because it is safest for all patients regardless of function."
+    ],
+    correctIndex: 0,
+    rationale: "Squat-pivot reduces full-standing balance demands while still allowing active participation and controlled weight shifting."
+  },
+  {
+    id: "TR-02",
+    topic: "Transfers",
+    stem: "During a pivot transfer, the patient’s weaker limb intermittently collapses. Which knee-blocking strategy is MOST appropriate to maximize stability without over-constraining the stronger limb?",
+    choices: [
+      "Use a 2:1 knee block focused on the unreliable limb while preserving the reliable limb’s contribution.",
+      "Use a 1:1 knee block on the reliable limb to prevent it from stepping during the turn.",
+      "Avoid any knee blocking because it prevents normal biomechanics during transfers.",
+      "Block both knees fully and instruct the patient to hop to the chair in one motion."
+    ],
+    correctIndex: 0,
+    rationale: "A targeted block stabilizes the limb at risk while allowing the stronger limb to contribute to force production and control."
+  },
+  {
+    id: "TR-03",
+    topic: "Transfers",
+    stem: "A patient begins a stand-pivot transfer wearing socks on tile flooring. What is the MOST important immediate safety correction before initiating the rise?",
+    choices: [
+      "Change to footwear with friction and confirm both surfaces are secured before standing.",
+      "Proceed quickly with maximal lifting so the patient spends less time on the slick surface.",
+      "Keep the socks and place the wheelchair further away to require a longer step.",
+      "Delay transfer training until discharge because footwear cannot be modified in hospital."
+    ],
+    correctIndex: 0,
+    rationale: "Slip risk is immediate and modifiable: improve friction and stabilize the environment before initiating the stand."
+  },
+
+  // -------- Wheelchair --------
+  {
+    id: "WC-01",
+    topic: "Wheelchair",
+    stem: "A new wheelchair user reports persistent forward sliding and a recent forehead bruise. Which assessment is MOST appropriate first?",
+    choices: [
+      "Verify cushion orientation and seat slope to ensure the pelvis is supported and not pitched forward.",
+      "Increase propulsion drills immediately to improve trunk control under dynamic conditions.",
+      "Teach wheelies first so the user can clear obstacles without catching the casters.",
+      "Lower the footrests fully to force more knee flexion during sitting and propulsion."
+    ],
+    correctIndex: 0,
+    rationale: "Fit/surface factors (cushion direction and seat slope) can directly drive sliding and falls; correct these before higher challenge tasks."
+  },
+  {
+    id: "WC-02",
+    topic: "Wheelchair",
+    stem: "When fitting seat depth, which method is MOST appropriate to reduce posterior knee pressure while maintaining support?",
+    choices: [
+      "Measure buttock to popliteal fold and subtract about 2 inches to avoid contact at the knee crease.",
+      "Measure buttock to popliteal fold and add about 2 inches to maximize posterior thigh support.",
+      "Measure tibial tuberosity to heel and match seat depth to that distance for alignment.",
+      "Measure ASIS width and use that measurement as the seat depth to minimize pelvic rotation."
+    ],
+    correctIndex: 0,
+    rationale: "Seat depth is commonly set slightly shorter than buttock–popliteal to avoid pressure at the popliteal fold while supporting the thighs."
+  },
+  {
+    id: "WC-03",
+    topic: "Wheelchair",
+    stem: "A caregiver must push a wheelchair across thick carpet and the front casters repeatedly catch. What is the BEST technique adjustment to improve mobility?",
+    choices: [
+      "Use sound body mechanics and briefly tip the chair to reduce caster interference when it is safe.",
+      "Increase speed and keep the chair flat to reduce time spent on the high-resistance surface.",
+      "Pull the chair backward continuously so the larger rear wheels manage the carpet at all times.",
+      "Lean the user forward sharply to increase front caster loading and prevent caster swiveling."
+    ],
+    correctIndex: 0,
+    rationale: "Caster snagging is common on soft surfaces; controlled tipping (when safe) reduces interference and rolling resistance."
+  },
+
+  // -------- Gait & Devices --------
+  {
+    id: "GT-01",
+    topic: "Gait & Devices",
+    stem: "A patient is unilateral NWB after a fracture and needs community ambulation training. Which device choice is MOST appropriate initially for stability and unloading?",
+    choices: [
+      "Use a walker or bilateral crutches to allow unloading while maintaining a wide base of support.",
+      "Use a single-point cane to encourage normal gait speed with minimal upper extremity demand.",
+      "Use no device and shorten stride length to reduce loading on the involved limb.",
+      "Use a quad cane because four points of contact always equal complete limb unloading."
+    ],
+    correctIndex: 0,
+    rationale: "Unilateral NWB requires a device strategy that unloads the limb; cane/quad cane do not reliably provide NWB support."
+  },
+  {
+    id: "GT-02",
+    topic: "Gait & Devices",
+    stem: "When fitting a standard assistive device for ambulation, which landmark is MOST appropriate for initial handle-height estimation?",
+    choices: [
+      "Set the handle near the greater trochanter or ulnar styloid, then confirm in relaxed standing.",
+      "Set the handle near the ASIS, then confirm by observing a fully flexed elbow posture.",
+      "Set the handle near the patella, then confirm by checking that shoulders shrug during walking.",
+      "Set the handle near the xiphoid process, then confirm by ensuring the wrists are neutral."
+    ],
+    correctIndex: 0,
+    rationale: "Greater trochanter/ulnar styloid provides a common starting estimate; final fit is confirmed in functional standing with comfortable elbow flexion."
+  },
+  {
+    id: "GT-03",
+    topic: "Gait & Devices",
+    stem: "You are guarding gait with an assistive device and want to avoid disrupting balance strategies. Which positioning is MOST appropriate?",
+    choices: [
+      "Stay slightly behind and toward the weaker side with one hand on the gait belt and a hovering hand.",
+      "Stay directly in front and maintain continuous shoulder contact to provide sensory guidance.",
+      "Walk behind the patient at a full arm’s length so you do not influence their stepping pattern.",
+      "Stand on the strong side only and hold both shoulders to prevent trunk rotation during walking."
+    ],
+    correctIndex: 0,
+    rationale: "A slight posterior-lateral position on the weaker side supports safety without overriding motor control or blocking protective stepping."
+  },
+  {
+    id: "GT-04",
+    topic: "Gait & Devices",
+    stem: "A patient using a standard pick-up walker fatigues quickly during hallway training. What is the MOST defensible device modification to reduce energy cost while preserving stability?",
+    choices: [
+      "Consider a rolling walker if control is adequate and it fits the safety profile.",
+      "Consider axillary crutches to maximize speed and increase cardiopulmonary challenge.",
+      "Switch to a single-point cane to force normal gait speed and reduce upper limb demand.",
+      "Remove the device and instruct shorter steps so endurance improves through repetition."
+    ],
+    correctIndex: 0,
+    rationale: "Pick-up patterns are energetically expensive; a rolling walker often lowers energy demands while still offering a stable base when safe."
+  },
+
+  // -------- Crutches & Stairs --------
+  {
+    id: "CR-01",
+    topic: "Crutches & Stairs",
+    stem: "A patient uses axillary crutches and must ascend stairs with one handrail. What is the MOST appropriate setup before stepping up?",
+    choices: [
+      "Move both crutches to the rail side in one hand, use the rail with the other, then step up with the stronger leg first.",
+      "Keep one crutch in each hand, avoid the rail, and step up with the weaker leg first for symmetry.",
+      "Place both crutches on the step above and hop up with the involved leg to reduce time on the stairs.",
+      "Hold the rail with both hands and let the crutches hang to keep the upper limbs free."
+    ],
+    correctIndex: 0,
+    rationale: "With one rail, combining the crutches in one hand allows rail use; ascent is typically led by the uninvolved/stronger limb."
+  },
+  {
+    id: "CR-02",
+    topic: "Crutches & Stairs",
+    stem: "A patient descends stairs with crutches and no handrail. Which sequence is MOST appropriate to maintain safety and WB restriction on the involved limb?",
+    choices: [
+      "Advance the crutches first, then move the involved limb, then bring the uninvolved limb down.",
+      "Advance the uninvolved limb first, then move the crutches, then swing the involved limb through.",
+      "Advance the involved limb first, then move the uninvolved limb, then place the crutches last.",
+      "Hold both crutches behind the body and step down quickly to minimize time in single support."
+    ],
+    correctIndex: 0,
+    rationale: "Down stairs generally: device first, then involved/weaker, then uninvolved/stronger—support and protect restrictions during descent."
+  },
+
+  // -------- Cranial Nerves --------
+  {
+    id: "CN-01",
+    topic: "Cranial Nerves",
+    stem: "A patient reports new diplopia and you observe one eye cannot abduct during smooth pursuit. Which cranial nerve is MOST implicated?",
+    choices: [
+      "CN VI, because lateral rectus weakness limits abduction during tracking.",
+      "CN III, because medial rectus weakness prevents adduction during tracking.",
+      "CN IV, because superior oblique weakness prevents elevation during tracking.",
+      "CN II, because visual acuity loss prevents conjugate eye movements during tracking."
+    ],
+    correctIndex: 0,
+    rationale: "Inability to abduct indicates lateral rectus dysfunction, which is innervated by CN VI."
+  },
+  {
+    id: "CN-02",
+    topic: "Cranial Nerves",
+    stem: "During pupillary light reflex testing, the stimulated eye shows no direct constriction and the opposite eye shows no consensual constriction. Which component is MOST likely impaired?",
+    choices: [
+      "Afferent pathway of the stimulated eye (CN II input) before integration for both pupils.",
+      "Efferent pathway of the opposite eye (CN III output) because consensual is absent.",
+      "Efferent pathway of the stimulated eye (CN III output) because direct is absent.",
+      "Cortical visual processing because reflexes require conscious perception of the light."
+    ],
+    correctIndex: 0,
+    rationale: "If neither pupil constricts when one eye is illuminated, the afferent limb from that eye is commonly implicated."
+  },
+  {
+    id: "CN-03",
+    topic: "Cranial Nerves",
+    stem: "A patient has unilateral facial weakness including the forehead and difficulty closing the eye on the same side. Which interpretation is MOST appropriate?",
+    choices: [
+      "Peripheral (LMN) facial involvement because upper and lower face are both affected.",
+      "Cortical (UMN) facial involvement because the forehead is typically the first region affected.",
+      "Primary trigeminal involvement because mastication and facial expression share motor pathways.",
+      "Primary vestibular involvement because eye closure difficulty is caused by vertigo symptoms."
+    ],
+    correctIndex: 0,
+    rationale: "LMN facial palsy affects the entire ipsilateral face; UMN lesions often spare the forehead due to bilateral cortical input."
+  },
+
+  // -------- UMN vs LMN --------
+  {
+    id: "MN-01",
+    topic: "UMN vs LMN",
+    stem: "A patient presents with marked atrophy, fasciculations, and reduced DTRs in the affected myotome. Which lesion type is MOST consistent?",
+    choices: [
+      "LMN involvement because the reflex arc and motor unit are directly compromised.",
+      "UMN involvement because descending inhibition is reduced and tone typically increases.",
+      "Cortical sensory involvement because sensation loss drives muscle wasting rapidly.",
+      "Primary vestibular involvement because imbalance reduces reflexes throughout the limb."
+    ],
+    correctIndex: 0,
+    rationale: "Severe atrophy + fasciculations + hyporeflexia strongly suggests LMN pathology rather than UMN involvement."
+  },
+  {
+    id: "MN-02",
+    topic: "UMN vs LMN",
+    stem: "During tone testing, resistance increases clearly when you move faster and is greatest in one direction. Which documentation is MOST appropriate?",
+    choices: [
+      "Spasticity, because tone is velocity-dependent and directionally biased.",
+      "Rigidity, because tone is constant and typically symmetric around the joint.",
+      "Hypotonia, because resistance increases during movement through the available range.",
+      "Clonus, because resistance changes indicate oscillations at end range with quick stretch."
+    ],
+    correctIndex: 0,
+    rationale: "Velocity dependence is the defining feature of spasticity; rigidity is not velocity-dependent and tends to be more uniform."
+  },
+
+  // -------- Coordination & Balance --------
+  {
+    id: "CO-01",
+    topic: "Coordination",
+    stem: "A patient has 5/5 strength but shows irregular trajectory and overshooting on finger-to-nose that worsens with speed. Which impairment is MOST likely?",
+    choices: [
+      "Cerebellar coordination deficit (dysmetria) rather than weakness-driven movement error.",
+      "Primary strength deficit because force scaling errors always reflect weakness.",
+      "Primary vestibular deficit because eye movement is required for limb coordination.",
+      "Primary sensory loss because coordination deficits never occur with intact strength."
+    ],
+    correctIndex: 0,
+    rationale: "Dysmetria and speed-worsened irregularity with normal strength point toward cerebellar involvement rather than weakness."
+  },
+  {
+    id: "CO-02",
+    topic: "Balance",
+    stem: "A patient is steady with eyes open but immediately loses balance with eyes closed in a narrow stance. Which interpretation is MOST appropriate?",
+    choices: [
+      "Somatosensory/proprioceptive deficit masked by visual compensation (positive Romberg pattern).",
+      "Primary vestibular deficit because vision should not influence stance stability in any patient.",
+      "Primary musculoskeletal deficit because hip abductors become inactive when eyes close.",
+      "Primary cardiovascular deficit because blood pressure drops every time vision is removed."
+    ],
+    correctIndex: 0,
+    rationale: "Worsening with eyes closed suggests overreliance on vision due to impaired proprioceptive input in sensory integration."
+  },
+  {
+    id: "CO-03",
+    topic: "Balance",
+    stem: "With a small external nudge, a patient takes a large step every time instead of using ankle strategy. Which conclusion is MOST appropriate?",
+    choices: [
+      "Stepping is disproportionate and may indicate reduced stability limits or impaired ankle/hip strategy selection.",
+      "Stepping is always the best response because it maximizes base of support in all perturbations.",
+      "Stepping confirms normal balance because it proves the patient can move the legs quickly.",
+      "Stepping indicates malingering because normal patients never use stepping for minor nudges."
+    ],
+    correctIndex: 0,
+    rationale: "Stepping can be appropriate, but using it for minimal perturbations may reflect reduced limits of stability or impaired strategy use."
+  },
+
+  // -------- Integrated Mobility --------
+  {
+    id: "INT-01",
+    topic: "Integrated Mobility",
+    stem: "A patient must transfer bed→chair, then ambulate to the bathroom with a device. What is the MOST defensible order of priorities before initiating mobility?",
+    choices: [
+      "Screen cognition/attention and vitals, secure environment/lines, then select task and device for safety.",
+      "Select the most mobile device first, then screen vitals only if dizziness occurs during walking.",
+      "Begin gait first to assess endurance, then attempt the transfer once the patient is warmed up.",
+      "Teach the full stair sequence first, then simplify to transfer training if performance declines."
+    ],
+    correctIndex: 0,
+    rationale: "Safety sequence prioritizes patient readiness (cognition/vitals) and environmental control (lines/brakes) before device selection and progression."
+  },
+  {
+    id: "INT-02",
+    topic: "Integrated Mobility",
+    stem: "A patient is TTWB for 6 weeks and repeatedly exceeds the limit during gait training. Which monitoring approach is MOST appropriate for real-time feedback?",
+    choices: [
+      "Use a limb-load monitor with audible feedback and tune thresholds to match the restriction.",
+      "Use verbal reminders only because objective feedback reduces motor learning in all cases.",
+      "Avoid gait training entirely because TTWB cannot be practiced safely in any clinical setting.",
+      "Allow full WB briefly so the patient learns the difference between correct and incorrect loads."
+    ],
+    correctIndex: 0,
+    rationale: "Objective, real-time feedback tools can improve adherence to WB restrictions and reduce unsafe loading during practice."
+  }
+];
+
+// ---------- Utilities ----------
+function shuffleArray(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function uniqTopics(bank) {
+  return Array.from(new Set(bank.map(q => q.topic))).sort();
+}
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, (ch) => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+  }[ch]));
+}
+
+// ---------- DOM ----------
+const topicSel = document.getElementById("topic");
+const nqInput = document.getElementById("nq");
+const orderSel = document.getElementById("order");
+
+const startBtn = document.getElementById("startBtn");
+const resetBtn = document.getElementById("resetBtn");
+const restartBtn = document.getElementById("restartBtn");
+const reviewBtn = document.getElementById("reviewBtn");
+
+const meta = document.getElementById("meta");
+const metaTopic = document.getElementById("metaTopic");
+const metaIdx = document.getElementById("metaIdx");
+const metaScore = document.getElementById("metaScore");
+const metaStreak = document.getElementById("metaStreak");
+
+const qArea = document.getElementById("qArea");
+const stemEl = document.getElementById("stem");
+const choicesEl = document.getElementById("choices");
+const feedbackEl = document.getElementById("feedback");
+const fbTitle = document.getElementById("fbTitle");
+const rationaleEl = document.getElementById("rationale");
+const tagTopic = document.getElementById("tagTopic");
+
+const prevBtn = document.getElementById("prevBtn");
+const nextBtn = document.getElementById("nextBtn");
+const revealBtn = document.getElementById("revealBtn");
+
+const doneArea = document.getElementById("doneArea");
+const doneSummary = document.getElementById("doneSummary");
+
+// ---------- State ----------
+let session = {
+  questions: [],
+  idx: 0,
+  score: 0,
+  streak: 0,
+  answered: new Map(), // id -> { chosenIndex, correct }
+  missed: [],
+  filterTopic: "ALL"
+};
+
+// ---------- Init topic dropdown ----------
+(function init() {
+  const topics = uniqTopics(QUESTION_BANK);
+  for (const t of topics) {
+    const opt = document.createElement("option");
+    opt.value = t;
+    opt.textContent = t;
+    topicSel.appendChild(opt);
+  }
+})();
+
+// ---------- Build session ----------
+function buildSession({ onlyMissed=false } = {}) {
+  const filterTopic = topicSel.value;
+  const nq = Math.max(5, Math.min(80, parseInt(nqInput.value || "20", 10)));
+  const orderMode = orderSel.value;
+
+  let pool = QUESTION_BANK.slice();
+  if (filterTopic !== "ALL") pool = pool.filter(q => q.topic === filterTopic);
+
+  if (onlyMissed && session.missed.length) {
+    const missedIds = new Set(session.missed);
+    pool = pool.filter(q => missedIds.has(q.id));
+  }
+
+  if (orderMode === "RANDOM") pool = shuffleArray(pool);
+
+  const questions = pool.slice(0, Math.min(nq, pool.length));
+
+  session = {
+    questions,
+    idx: 0,
+    score: 0,
+    streak: 0,
+    answered: new Map(),
+    missed: [],
+    filterTopic
+  };
+
+  meta.style.display = "flex";
+  qArea.style.display = "block";
+  doneArea.style.display = "none";
+  resetBtn.disabled = false;
+
+  renderQuestion();
+}
+
+// ---------- Render ----------
+function renderMeta() {
+  metaTopic.textContent = `Topic: ${session.filterTopic}`;
+  metaIdx.textContent = `Q: ${session.idx + 1} / ${session.questions.length}`;
+  metaScore.textContent = `Score: ${session.score}`;
+  metaStreak.textContent = `Streak: ${session.streak}`;
+}
+
+function setNavState() {
+  prevBtn.disabled = (session.idx === 0);
+  const q = session.questions[session.idx];
+  const hasAnswered = q && session.answered.has(q.id);
+  nextBtn.disabled = !hasAnswered;
+  revealBtn.disabled = hasAnswered; // reveal only before answering
+}
+
+function renderQuestion() {
+  doneArea.style.display = "none";
+  qArea.style.display = "block";
+
+  const q = session.questions[session.idx];
+  if (!q) return finishSession();
+
+  tagTopic.textContent = q.topic;
+  stemEl.textContent = q.stem;
+
+  choicesEl.innerHTML = "";
+  feedbackEl.style.display = "none";
+
+  const letters = ["A", "B", "C", "D"];
+  q.choices.forEach((txt, i) => {
+    const btn = document.createElement("button");
+    btn.className = "choiceBtn";
+    btn.type = "button";
+    btn.dataset.index = i;
+    btn.innerHTML = `<strong>${letters[i]}.</strong> ${escapeHtml(txt)}`;
+    btn.addEventListener("click", () => handleAnswer(i));
+    choicesEl.appendChild(btn);
+  });
+
+  // If answered already, show marking + feedback
+  if (session.answered.has(q.id)) {
+    const { chosenIndex, correct } = session.answered.get(q.id);
+    applyMarking(q, chosenIndex);
+    showFeedback(q, chosenIndex, correct);
+  }
+
+  renderMeta();
+  setNavState();
+}
+
+function handleAnswer(chosenIndex) {
+  const q = session.questions[session.idx];
+  if (!q || session.answered.has(q.id)) return;
+
+  const correct = (chosenIndex === q.correctIndex);
+  session.answered.set(q.id, { chosenIndex, correct });
+
+  if (correct) {
+    session.score += 1;
+    session.streak += 1;
+  } else {
+    session.streak = 0;
+    session.missed.push(q.id);
+  }
+
+  applyMarking(q, chosenIndex);
+  showFeedback(q, chosenIndex, correct);
+  renderMeta();
+  setNavState();
+}
+
+function applyMarking(q, chosenIndex) {
+  const buttons = Array.from(document.querySelectorAll(".choiceBtn"));
+  buttons.forEach((b, i) => {
+    b.disabled = true;
+    b.classList.remove("correct", "wrong");
+    if (i === q.correctIndex) b.classList.add("correct");
+    if (i === chosenIndex && chosenIndex !== q.correctIndex) b.classList.add("wrong");
+  });
+}
+
+function showFeedback(q, chosenIndex, correct) {
+  feedbackEl.style.display = "block";
+  fbTitle.textContent = correct ? "Correct." : "Not the best choice.";
+  const chosenTxt = q.choices[chosenIndex];
+  const bestTxt = q.choices[q.correctIndex];
+  rationaleEl.innerHTML = `
+    <div><strong>Your choice:</strong> ${escapeHtml(chosenTxt)}</div>
+    <div><strong>Best answer:</strong> ${escapeHtml(bestTxt)}</div>
+    <div style="margin-top:8px;"><strong>Rationale:</strong> ${escapeHtml(q.rationale)}</div>
+  `;
+}
+
+function revealAnswer() {
+  const q = session.questions[session.idx];
+  if (!q || session.answered.has(q.id)) return;
+
+  // Highlight correct only; do not lock buttons
+  const buttons = Array.from(document.querySelectorAll(".choiceBtn"));
+  buttons.forEach((b, i) => {
+    if (i === q.correctIndex) b.classList.add("correct");
+  });
+
+  feedbackEl.style.display = "block";
+  fbTitle.textContent = "Answer revealed (no score change).";
+  rationaleEl.innerHTML = `
+    <div><strong>Best answer:</strong> ${escapeHtml(q.choices[q.correctIndex])}</div>
+    <div style="margin-top:8px;"><strong>Rationale:</strong> ${escapeHtml(q.rationale)}</div>
+  `;
+}
+
+function nextQuestion() {
+  if (session.idx >= session.questions.length - 1) return finishSession();
+  session.idx += 1;
+  renderQuestion();
+}
+function prevQuestion() {
+  if (session.idx <= 0) return;
+  session.idx -= 1;
+  renderQuestion();
+}
+
+function finishSession() {
+  qArea.style.display = "none";
+  doneArea.style.display = "block";
+
+  const total = session.questions.length;
+  const missed = session.missed.length;
+  const pct = total ? Math.round((session.score / total) * 100) : 0;
+
+  doneSummary.textContent = `You scored ${session.score} / ${total} (${pct}%). Missed: ${missed}.`;
+  reviewBtn.disabled = (missed === 0);
+}
+
+// ---------- Wire up controls ----------
+startBtn.addEventListener("click", () => buildSession({ onlyMissed: false }));
+
+resetBtn.addEventListener("click", () => {
+  session = { questions: [], idx: 0, score: 0, streak: 0, answered: new Map(), missed: [], filterTopic: "ALL" };
+  meta.style.display = "none";
+  qArea.style.display = "none";
+  doneArea.style.display = "none";
+  resetBtn.disabled = true;
+});
+
+restartBtn.addEventListener("click", () => buildSession({ onlyMissed: false }));
+reviewBtn.addEventListener("click", () => buildSession({ onlyMissed: true }));
+
+prevBtn.addEventListener("click", prevQuestion);
+nextBtn.addEventListener("click", nextQuestion);
+revealBtn.addEventListener("click", revealAnswer);
+</script>
+</body>
+</html>
